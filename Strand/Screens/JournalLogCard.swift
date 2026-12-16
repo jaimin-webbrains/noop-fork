@@ -307,6 +307,8 @@ struct JournalLogCard: View {
                     renaming = nil
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(StrandPalette.accent)
+                .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
             }
         }
         .padding(NoopMetrics.space4)

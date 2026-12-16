@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Black & White": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Schwarz & Weiß"}}, "es": {"stringUnit": {"state": "translated", "value": "Blanco y negro"}}, "fr": {"stringUnit": {"state": "translated", "value": "Noir et blanc"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Preto e branco"}}, "pl": {"stringUnit": {"state": "translated", "value": "Czarno-biały"}}, "it": {"stringUnit": {"state": "translated", "value": "Bianco e nero"}}, "ru": {"stringUnit": {"state": "translated", "value": "Чёрно-белая"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "黑白"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "黑白"}}}},
     "%lld days ago": {
       "localizations": {
         "de": {

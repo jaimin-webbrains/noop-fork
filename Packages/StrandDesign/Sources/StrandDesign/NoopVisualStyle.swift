@@ -7,24 +7,34 @@ import SwiftUI
 // bindings, while cards, gauges, typography, and chrome share one maintainable source of truth.
 
 public enum NoopVisualStyle {
-    // Neutral, low-chroma surfaces sampled from the supplied dark-mode reference.
-    public static let canvas = Color(light: "#F3F4F6", dark: "#1D1E23")
-    public static let surface = Color(light: "#FFFFFF", dark: "#2A2C34")
-    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#30323B")
-    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#282A31")
-    public static let inset = Color(light: "#E8E9ED", dark: "#23252C")
+    // Neutral surfaces. Dark is TRUE BLACK in this fork (the Black & White theme): a #000000 canvas with
+    // near-black cards lifted only by a hairline, the way the WHOOP app reads. Light is unchanged.
+    public static let canvas = Color(light: "#F3F4F6", dark: "#000000")
+    public static let surface = Color(light: "#FFFFFF", dark: "#121214")
+    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#18181B")
+    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#101012")
+    public static let inset = Color(light: "#E8E9ED", dark: "#0A0A0B")
 
-    public static let border = Color(light: "#D8DAE0", dark: "#373A44")
-    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#4B4E59")
-    public static let divider = Color(light: "#E4E5E9", dark: "#383A43")
+    public static let border = Color(light: "#D8DAE0", dark: "#2A2A2E")
+    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#3A3A3F")
+    public static let divider = Color(light: "#E4E5E9", dark: "#26262A")
 
-    public static let primaryText = Color(light: "#17181C", dark: "#F7F7FA")
-    public static let secondaryText = Color(light: "#555861", dark: "#C3C4CA")
-    public static let tertiaryText = Color(light: "#7D808A", dark: "#7D7F88")
+    // Neutral greys on black (no blue cast); tertiary lifted to keep ~6:1 contrast on #000000.
+    public static let primaryText = Color(light: "#17181C", dark: "#F5F5F7")
+    public static let secondaryText = Color(light: "#555861", dark: "#C7C7CC")
+    public static let tertiaryText = Color(light: "#7D808A", dark: "#8E8E93")
 
     public static let mint = Color(light: "#149A78", dark: "#69DDB8")
     public static let mintDeep = Color(light: "#0D765C", dark: "#13A982")
     public static let mintGlow = Color(light: "#38C99E", dark: "#54E6BD")
+
+    // Black & White accent: black controls on light, silver-white on black. Dark is a touch below pure
+    // white so a switch's white knob still separates from its track.
+    public static let mono = Color(light: "#111114", dark: "#D6D6DB")
+    public static let monoHover = Color(light: "#3A3A40", dark: "#FFFFFF")
+    public static let monoDeep = Color(light: "#000000", dark: "#A1A1A6")
+    /// Text and icons drawn ON a mono fill: white on the black light-mode fill, black on the silver one.
+    public static let onMono = Color(light: "#FFFFFF", dark: "#000000")
 
     public static let cardRadius: CGFloat = 22
     public static let compactRadius: CGFloat = 16

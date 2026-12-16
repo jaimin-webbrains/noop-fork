@@ -136,6 +136,7 @@ struct WhatsNewView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(StrandPalette.accent)
+            .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
             .keyboardShortcut(.defaultAction)
         }
         .padding(16)

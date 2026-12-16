@@ -102,6 +102,7 @@ struct AppleWatchSetupView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StrandPalette.accent)
+                .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
                 .keyboardShortcut(.defaultAction)
                 .accessibilityHint("Goes to the Apple Health permission step")
             }
@@ -123,6 +124,7 @@ struct AppleWatchSetupView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(StrandPalette.accent)
+                    .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
                     .keyboardShortcut(.defaultAction)
                 } else {
                     Button("Not now") { onClose() }

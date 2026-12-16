@@ -258,6 +258,7 @@ struct HRVSnapshotView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(phase == .capturing ? StrandPalette.statusCritical : StrandPalette.accent)
+            .foregroundStyle(phase == .capturing ? Color(hex: "#FFFFFF") : StrandPalette.goldDeepText)
             .disabled(!bonded && phase != .capturing)
             .help(bonded
                   ? "Take a 60-second seated HRV reading from the live R-R stream."

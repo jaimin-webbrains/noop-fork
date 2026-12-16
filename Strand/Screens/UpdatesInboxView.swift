@@ -153,6 +153,7 @@ struct UpdatesInboxView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(StrandPalette.accent)
+            .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
             .disabled(updateStore.unreadCount == 0)
         }
         .padding(16)

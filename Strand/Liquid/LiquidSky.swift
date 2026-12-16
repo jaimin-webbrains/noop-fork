@@ -23,32 +23,35 @@ private func hx(_ hex: UInt32) -> Color {
 
 /// The ten keyframes mirror the real app's day-cycle scenes (SceneHeroBackground),
 /// as pure gradients rather than painted art.
+/// Black & White fork: neutral greys, each the upstream keyframe's luma minus 25 levels, so the sky
+/// keeps its hourly movement and starfield but starts from true black like the canvas below it.
 let liquidSkyKeys: [LiquidSkyStop] = [
-    .init(h: 0,    top: hx(0x191A1F), mid: hx(0x1D1E23), hor: hx(0x22242B), stars: 0.20, warm: 0),
-    .init(h: 5,    top: hx(0x1A1B20), mid: hx(0x1D1F24), hor: hx(0x23252C), stars: 0.12, warm: 0),
-    .init(h: 6.5,  top: hx(0x1B1C21), mid: hx(0x1F2026), hor: hx(0x25272E), stars: 0.06, warm: 0),
-    .init(h: 8.5,  top: hx(0x1C1D22), mid: hx(0x202229), hor: hx(0x272A31), stars: 0, warm: 0),
-    .init(h: 11,   top: hx(0x1D1E23), mid: hx(0x21232A), hor: hx(0x292C33), stars: 0, warm: 0),
-    .init(h: 14,   top: hx(0x1D1E23), mid: hx(0x22242B), hor: hx(0x292C34), stars: 0, warm: 0),
-    .init(h: 17.5, top: hx(0x1C1D22), mid: hx(0x202229), hor: hx(0x272930), stars: 0, warm: 0),
-    .init(h: 19.5, top: hx(0x1B1C21), mid: hx(0x1F2026), hor: hx(0x24262D), stars: 0.05, warm: 0),
-    .init(h: 22,   top: hx(0x191A1F), mid: hx(0x1D1E23), hor: hx(0x22242B), stars: 0.16, warm: 0),
-    .init(h: 24,   top: hx(0x191A1F), mid: hx(0x1D1E23), hor: hx(0x22242B), stars: 0.20, warm: 0),
+    .init(h: 0,    top: hx(0x010101), mid: hx(0x050505), hor: hx(0x0B0B0B), stars: 0.20, warm: 0),
+    .init(h: 5,    top: hx(0x020202), mid: hx(0x060606), hor: hx(0x0C0C0C), stars: 0.12, warm: 0),
+    .init(h: 6.5,  top: hx(0x030303), mid: hx(0x070707), hor: hx(0x0E0E0E), stars: 0.06, warm: 0),
+    .init(h: 8.5,  top: hx(0x040404), mid: hx(0x090909), hor: hx(0x111111), stars: 0, warm: 0),
+    .init(h: 11,   top: hx(0x050505), mid: hx(0x0A0A0A), hor: hx(0x131313), stars: 0, warm: 0),
+    .init(h: 14,   top: hx(0x050505), mid: hx(0x0B0B0B), hor: hx(0x131313), stars: 0, warm: 0),
+    .init(h: 17.5, top: hx(0x040404), mid: hx(0x090909), hor: hx(0x101010), stars: 0, warm: 0),
+    .init(h: 19.5, top: hx(0x030303), mid: hx(0x070707), hor: hx(0x0D0D0D), stars: 0.05, warm: 0),
+    .init(h: 22,   top: hx(0x010101), mid: hx(0x050505), hor: hx(0x0B0B0B), stars: 0.16, warm: 0),
+    .init(h: 24,   top: hx(0x010101), mid: hx(0x050505), hor: hx(0x0B0B0B), stars: 0.20, warm: 0),
 ]
 
 /// Light appearance keeps the same time-of-day movement without beginning from the dark-only
-/// keyframes above. The restrained blue-gray atmosphere settles naturally into the light canvas.
+/// keyframes above. Neutral greys (each the upstream blue-grey keyframe's luma) for the Black & White
+/// fork, settling naturally into the light canvas.
 private let liquidLightSkyKeys: [LiquidSkyStop] = [
-    .init(h: 0,    top: hx(0xDCE3ED), mid: hx(0xE5EAF1), hor: hx(0xEEF1F5), stars: 0.08, warm: 0),
-    .init(h: 5,    top: hx(0xDDE5EE), mid: hx(0xE7EBF1), hor: hx(0xEFF2F5), stars: 0.05, warm: 0),
-    .init(h: 6.5,  top: hx(0xE1E8EF), mid: hx(0xE9EDF2), hor: hx(0xF0F2F5), stars: 0.02, warm: 0),
-    .init(h: 8.5,  top: hx(0xE3EBF1), mid: hx(0xEAF0F3), hor: hx(0xF1F3F5), stars: 0, warm: 0),
-    .init(h: 11,   top: hx(0xE1EAF0), mid: hx(0xE9EEF2), hor: hx(0xF1F3F5), stars: 0, warm: 0),
-    .init(h: 14,   top: hx(0xDFE8EF), mid: hx(0xE8EDF2), hor: hx(0xF0F2F5), stars: 0, warm: 0),
-    .init(h: 17.5, top: hx(0xE1E7ED), mid: hx(0xE8ECF1), hor: hx(0xEFF1F4), stars: 0, warm: 0),
-    .init(h: 19.5, top: hx(0xDDE4EC), mid: hx(0xE6EAF0), hor: hx(0xEEF1F4), stars: 0.02, warm: 0),
-    .init(h: 22,   top: hx(0xDAE2EC), mid: hx(0xE4E9F0), hor: hx(0xEDF0F4), stars: 0.06, warm: 0),
-    .init(h: 24,   top: hx(0xDCE3ED), mid: hx(0xE5EAF1), hor: hx(0xEEF1F5), stars: 0.08, warm: 0),
+    .init(h: 0,    top: hx(0xE2E2E2), mid: hx(0xE9E9E9), hor: hx(0xF1F1F1), stars: 0.08, warm: 0),
+    .init(h: 5,    top: hx(0xE4E4E4), mid: hx(0xEBEBEB), hor: hx(0xF2F2F2), stars: 0.05, warm: 0),
+    .init(h: 6.5,  top: hx(0xE7E7E7), mid: hx(0xEDEDED), hor: hx(0xF2F2F2), stars: 0.02, warm: 0),
+    .init(h: 8.5,  top: hx(0xEAEAEA), mid: hx(0xEFEFEF), hor: hx(0xF3F3F3), stars: 0, warm: 0),
+    .init(h: 11,   top: hx(0xE9E9E9), mid: hx(0xEDEDED), hor: hx(0xF3F3F3), stars: 0, warm: 0),
+    .init(h: 14,   top: hx(0xE7E7E7), mid: hx(0xECECEC), hor: hx(0xF2F2F2), stars: 0, warm: 0),
+    .init(h: 17.5, top: hx(0xE6E6E6), mid: hx(0xECECEC), hor: hx(0xF1F1F1), stars: 0, warm: 0),
+    .init(h: 19.5, top: hx(0xE3E3E3), mid: hx(0xEAEAEA), hor: hx(0xF1F1F1), stars: 0.02, warm: 0),
+    .init(h: 22,   top: hx(0xE1E1E1), mid: hx(0xE8E8E8), hor: hx(0xF0F0F0), stars: 0.06, warm: 0),
+    .init(h: 24,   top: hx(0xE2E2E2), mid: hx(0xE9E9E9), hor: hx(0xF1F1F1), stars: 0.08, warm: 0),
 ]
 
 private func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
@@ -124,9 +127,9 @@ struct LiquidSky: View {
         // so there is no hard seam where the sky meets the page — light mode made this glaring.
         let dark = scheme == .dark
         let settle = Color(.sRGB,
-                           red: dark ? 29.0 / 255.0 : 242.0 / 255.0,
-                           green: dark ? 30.0 / 255.0 : 242.0 / 255.0,
-                           blue: dark ? 35.0 / 255.0 : 247.0 / 255.0,
+                           red: dark ? 0 : 242.0 / 255.0,     // dark = the true-black canvas
+                           green: dark ? 0 : 242.0 / 255.0,
+                           blue: dark ? 0 : 247.0 / 255.0,
                            opacity: 1)
         if Self.pausesFrames(hour: hour ?? liveHour(), light: !dark, poseStill: motion.poseStill(reduceMotion)) {
             // One frame, with no timeline behind it: the breath sits at mid-cycle (`now` 0). A timeline built
@@ -269,9 +272,9 @@ struct LiquidSkyStatic: View {
         let h = hour ?? liveHour()
         let dark = scheme == .dark
         let settle = Color(.sRGB,
-                           red: dark ? 29.0 / 255.0 : 242.0 / 255.0,
-                           green: dark ? 30.0 / 255.0 : 242.0 / 255.0,
-                           blue: dark ? 35.0 / 255.0 : 247.0 / 255.0,
+                           red: dark ? 0 : 242.0 / 255.0,     // dark = the true-black canvas
+                           green: dark ? 0 : 242.0 / 255.0,
+                           blue: dark ? 0 : 247.0 / 255.0,
                            opacity: 1)
         Canvas { ctx, size in
             let S = liquidSkyAt(h, light: !dark)

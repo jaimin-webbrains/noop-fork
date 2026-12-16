@@ -91,6 +91,7 @@ struct TermsGateView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StrandPalette.accent)
+                .foregroundStyle(StrandPalette.goldDeepText)   // label on the accent fill
                 .disabled(!allChecked)
                 .keyboardShortcut(.defaultAction)
                 .padding(26)

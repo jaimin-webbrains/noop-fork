@@ -79,7 +79,9 @@ struct NoopButtonAppearance {
             usesPanelSurface = false
         case .destructive:
             fill = StrandPalette.statusCritical
-            label = StrandPalette.goldDeepText   // crisp white on the critical fill
+            // Crisp white on the critical red under every accent (`goldDeepText` turns black under
+            // Black & White in dark mode, which is for the silver fill, not this one).
+            label = Color(hex: "#FFFFFF")
             border = nil
             usesPanelSurface = false
         }
