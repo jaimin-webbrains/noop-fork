@@ -523,6 +523,12 @@ public enum AnalyticsEngine {
                                   // (WHOOP-style), instead of the whole-night mean. Threaded from the caller
                                   // (UnitPrefs.hrvWindowKey). Default false = byte-identical whole-night value.
                                   deepHrvWindow: Bool = false,
+                                  // When true (and `deepHrvWindow` is false), the nightly HRV is the MEDIAN
+                                  // RMSSD of the night's 5-min windows instead of their mean. A few windows
+                                  // inflated by artefact beats pull a mean up and leave a median where it
+                                  // was, which is the over-read docs/RR-OPTIMIZATION.md describes. Default
+                                  // false = byte-identical whole-night mean.
+                                  medianHrvWindow: Bool = false,
                                   // #1545: which TRIMP recipe scores Effort. Edwards (the default) is
                                   // time-in-zone and pays NOTHING below 50% HRR, so intermittent work —
                                   // a lifting session, once the sets are averaged against the rests —
@@ -789,6 +795,21 @@ public enum AnalyticsEngine {
             let hrvPool = mainNightRefused
                 ? physiologySessions.filter { p in mainGroup.contains { $0.start == p.start && $0.end == p.end } }
                 : physiologySessions
+            if medianHrvWindow {
+                // "Typical": the MEDIAN of the 5-min window RMSSDs instead of their mean. Same pool as the
+                // mean below (the refused-main-night rule included) and the same sessions in it: only those
+                // with a session HRV, so a night the #1118 gate refused contributes nothing here either.
+                // `sessionAvgHRV` is the mean of exactly these windows, so the two settings differ only in
+                // mean versus median. Pooling windows weights each session by its length, as the mean's
+                // in-bed weighting does. A session whose HRV came from the device (#804) has no windows of
+                // ours; when nothing in the pool has any, fall through to the mean rather than report nil.
+                let rrSorted = rr.sortedByTsStable()
+                let windows = hrvPool.filter { $0.avgHRV != nil }.flatMap { s in
+                    SleepStager.sessionHrvWindows(start: s.start, end: s.end, rr: rrSorted, stages: [])
+                        .compactMap { $0.rmssd }
+                }
+                if !windows.isEmpty { return ComparisonEngine.median(windows) }
+            }
             let pairs = hrvPool.compactMap { s -> (Double, Double)? in
                 s.avgHRV.map { ($0, Double(s.end - s.start)) }
             }

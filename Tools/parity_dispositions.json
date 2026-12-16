@@ -436,6 +436,102 @@
       "identity_sha256": "6aa52285ae46cf0ae75a690feee01765f9401825b6c9845c146163fdf5b2bb3e",
       "platform": "swift",
       "rationale": "A LOCAL binding inside the private v16 ECG decoder (#2847), not a static constant. The ledger's Swift rule treats any four-space `let` in a file-scope function as a candidate `static let`, which is how it finds file-scope constants without parsing, so a local in a top-level `private func` lands in the inventory. The Kotlin twin's equivalent is a local `val` in its own decodeWhoop5HistoricalV16, which the Kotlin rule never inventories because it matches `const val` only, and a Set-valued or object-valued local cannot be `const` in Kotlin at all. There is nothing to pair and nothing to change in either decoder."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitA",
+      "identity_sha256": "176d79c1a9db2f42bbc6d4f759dcf4d4bbb26157c60da7bd8bf92d736375f430",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitBeta",
+      "identity_sha256": "5626b638c37e74bad6adc2df7a543aeb249f10f79d78417d6e26f1bd69ccfb9b",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitCapExponent",
+      "identity_sha256": "453d00620aa938e39d58694219e75e4a1cad112d383a688fa65fe7d8ea821c3b",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitFloorHRR",
+      "identity_sha256": "9d26196933020c93f6b6b57622ca295a59dcc6f8d65811ab549da22687e087dd",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitFloorWidth",
+      "identity_sha256": "0290a9c45a6d04afe2d4e912098d669091b145a4e5f8f3650e1c3a1aa0ff633e",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitK",
+      "identity_sha256": "091ad388e49eeaee4b971f5e0122ae82b72d0b65ff0ac530de520d99ff84419a",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitZoneMidpoints",
+      "identity_sha256": "bf7c1ec74a48819902bcb1cc2bcab09bc54bece8a26440a0968b1755bc27624a",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitEffort/1#1",
+      "identity_sha256": "71fe95bf67cd05382b600c6ec495d951c56e188b9caadc0ceb17b1d317959bf3",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitLoad/4#1",
+      "identity_sha256": "789bef237c38034d9bbfcdd055e69a43d9d64780fa6ec03983349806df0fcd9b",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitStrain21/1#1",
+      "identity_sha256": "135647c404fd7a5cc24e2c74e126c9d4dfc1a19af73e68e044350a6926941184",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/StrainScorer.swift::whoopFitWeight/1#1",
+      "identity_sha256": "c2fedfb9588ba2f5fd800f4f4d27e5b1dbaabe9c56a6a926fa372181cafda032",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): the WHOOP-fitted Effort curve from issue #2438, selected by the app's WHOOP-matched Effort setting. No Kotlin twin exists in this fork."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/AnalyticsEngine.swift::analyzeDay/35#1",
+      "identity_sha256": "aa32ea8154e6f45e97790e54b9e5e3ca2dc26a3dc1991e50604b34118d0c213a",
+      "platform": "swift",
+      "rationale": "Fork-only (iOS fork, the Android app is not maintained here): analyzeDay gained the opt-in medianHrvWindow parameter for the Typical HRV window. The Kotlin analyzeDay keeps its upstream arity."
     }
   ]
 }

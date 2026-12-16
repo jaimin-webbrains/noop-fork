@@ -128,7 +128,9 @@ public enum StrainScorer {
     /// theoretical maximum day maps to exactly `maxStrain` under either method.
     public static func logMapDenominator(method: Method, sex: String) -> Double {
         switch method {
-        case .edwards:
+        case .edwards, .whoopFit:
+            // `.whoopFit` has no log-map denominator: its own curve (`whoopFitEffort`) sets the top of the
+            // axis. Edwards' value is returned only so the memo key stays well-defined.
             return strainDenominator
         case .banister:
             let c = banisterCoefficients(sexF: sex.lowercased().hasPrefix("f"))
@@ -208,7 +210,8 @@ public enum StrainScorer {
     ]
 
     /// TRIMP accumulation method.
-    public enum Method: Sendable, Hashable { case edwards, banister }
+    /// `.whoopFit` is the curve fitted to WHOOP's own Activity Strain in #2438 (see `whoopFitEffort`).
+    public enum Method: Sendable, Hashable { case edwards, banister, whoopFit }
 
     // MARK: - HRmax helpers
 
@@ -390,6 +393,81 @@ public enum StrainScorer {
             }
         }
         return acc
+    }
+
+    // MARK: - WHOOP-fitted curve (#2438)
+    //
+    // The model the #2438 Effort calibration fitted to 14 contributors' WHOOP exports (3,600+ workouts,
+    // leave-one-out validated, better than Edwards for every contributor). As published in
+    // DX23876/effort-calibration (`effort_calibration.py`, PROPOSED):
+    //
+    //   weight(x) = e^(beta · (x − 55) / 10)       x = intensity in % of heart-rate reserve
+    //               zones 1–5 at their midpoints 55 … 95, time below zone 1 at its own intensity,
+    //               switched off below 20 % HRR with a smooth step (WHOOP scores near-rest time as 0)
+    //   load      = Σ minutes × weight
+    //   b         = a · ln(1 + load / k)
+    //   strain21  = 21 · b / (b^8 + 21^8)^(1/8)    approaches 21, never reaches it
+    //
+    // Effort is strain21 on WHOOP's axis mapped onto NOOP's 0–100 axis with `effortValue(fromWhoopStrain:)`.
+    //
+    // What the fit does NOT cover, stated where it is used: it was fitted on WORKOUTS. A whole day adds
+    // the waking hours spent just above resting heart rate, which no workout row contained. The floor at
+    // 20 % HRR keeps sleep and true rest at zero, but a long day sitting at 25–35 % HRR does add load.
+
+    /// Fitted by `effort_calibration.py` (DX23876/effort-calibration f8e1304, PROPOSED spec, Huber loss,
+    /// band-balanced) on the public exports attached to ryanbr/noop#2438: 14 contributors, 2,998 workouts,
+    /// strength/yoga/pilates left out. Rounded to 4 decimals; the rounding moves no example below by
+    /// 0.01. Leave-one-out, every contributor lands closer to WHOOP than Edwards does, and hard (14+)
+    /// workouts go from about 3.5 under WHOOP to within a few tenths.
+    public static let whoopFitA: Double = 5.4327
+    public static let whoopFitK: Double = 12.1709
+    public static let whoopFitBeta: Double = 0.5703
+    /// Fixed design choices of the proposed model, not fitted.
+    public static let whoopFitFloorHRR: Double = 20.0
+    public static let whoopFitFloorWidth: Double = 3.0
+    public static let whoopFitCapExponent: Double = 8.0
+    /// WHOOP's default zone midpoints (% HRR): zones 50–60 … 90–100.
+    static let whoopFitZoneMidpoints: [Double] = [55.0, 65.0, 75.0, 85.0, 95.0]
+
+    /// The weight of one minute at intensity `pct` (% HRR, already clamped to 0–100).
+    ///
+    /// Inside zones 1–5 the minute takes its zone's MIDPOINT, because that is how the fit saw it: a WHOOP
+    /// export carries only time-in-zone, so a per-sample intensity would score a curve it was never fitted
+    /// to. Below zone 1 the fit placed the time at its own intensity, so this does too.
+    static func whoopFitWeight(pctHRR pct: Double) -> Double {
+        if pct >= 50.0 {
+            let zone = min(4, Int((pct - 50.0) / 10.0))
+            return exp(whoopFitBeta * (whoopFitZoneMidpoints[zone] - 55.0) / 10.0)
+        }
+        let step = 1.0 / (1.0 + exp(-max(-50.0, min(50.0, (pct - whoopFitFloorHRR) / whoopFitFloorWidth))))
+        return exp(whoopFitBeta * (pct - 55.0) / 10.0) * step
+    }
+
+    /// Σ minutes × weight over the series — the fitted model's "load".
+    static func whoopFitLoad(_ hr: [HRSample], restingHR: Double, hrReserve: Double,
+                             durations: [Double]) -> Double {
+        var acc = 0.0
+        for i in hr.indices {
+            let pct = pctHRR(Double(hr[i].bpm), restingHR: restingHR, hrReserve: hrReserve)
+            acc += durations[i] * whoopFitWeight(pctHRR: pct)
+        }
+        return acc
+    }
+
+    /// The fitted curve on WHOOP's 0–21 axis. Below 21 for every finite load.
+    public static func whoopFitStrain21(load: Double) -> Double {
+        let b = whoopFitA * log1p(max(0.0, load) / whoopFitK)
+        guard b > 0, b.isFinite else { return 0 }
+        let p = whoopFitCapExponent
+        let m = Swift.max(b, whoopMaxStrain)   // scaled by the larger term so b^8 cannot overflow
+        let value = whoopMaxStrain * b / (m * pow(pow(b / m, p) + pow(whoopMaxStrain / m, p), 1.0 / p))
+        return Swift.min(value, whoopMaxStrain.nextDown)
+    }
+
+    /// The fitted curve on NOOP's 0–100 Effort axis, 2 dp like `trimpToStrain`.
+    public static func whoopFitEffort(load: Double) -> Double {
+        let value = effortValue(fromWhoopStrain: whoopFitStrain21(load: load))
+        return (value * 100).rounded() / 100
     }
 
     // MARK: - Logarithmic map
@@ -691,6 +769,7 @@ public enum StrainScorer {
         let hrReserve = effMax - restingHR
 
         let trimp: Double
+        let scored: Double
         switch method {
         case .banister:
             let c = banisterCoefficients(sexF: sex.lowercased().hasPrefix("f"))
@@ -699,11 +778,16 @@ public enum StrainScorer {
             trimp = banisterTRIMP(hr, restingHR: restingHR, hrReserve: hrReserve,
                                   durations: durations, c,
                                   floorRatePerMinute: banisterBaselineRatePerMinute(c))
+            scored = trimpToStrain(trimp, denominator: denominator)
         case .edwards:
             trimp = edwardsTRIMP(hr, restingHR: restingHR, hrReserve: hrReserve,
                                  durations: durations)
+            scored = trimpToStrain(trimp, denominator: denominator)
+        case .whoopFit:
+            // `trimp` carries the fitted model's load, so the funnel line reports what was scored.
+            trimp = whoopFitLoad(hr, restingHR: restingHR, hrReserve: hrReserve, durations: durations)
+            scored = whoopFitEffort(load: trimp)
         }
-        let scored = trimpToStrain(trimp, denominator: denominator)
         // Walked only when a sink is attached. It is a second O(n) pass over the day's samples, and
         // `analyzeRecent`'s prep is already the expensive half of a scoring run, so a normal pass must
         // not pay for a diagnostic nobody is reading. `hrReserve` is safe here: the refusal path above
