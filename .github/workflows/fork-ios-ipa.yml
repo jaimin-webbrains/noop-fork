@@ -1,0 +1,49 @@
+# Fork-only: build an unsigned iPhone .ipa from THIS repository's branch, for AltStore / SideStore /
+# Sideloadly (they re-sign it with your own Apple ID on install). Same build and packaging steps as
+# upstream's fork-testing-build.yml iOS job, without its staging-branch merge or release publishing:
+# the .ipa is attached to the run as an artifact.
+#
+# Run it from the Actions tab → "iOS ipa (fork)" → Run workflow, then download "NOOP-ios-ipa" from the
+# finished run. Unsigned, no secrets.
+name: iOS ipa (fork)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    # iOS 26 Liquid Glass (glassEffect) needs the iOS 26 SDK → Xcode 26 → macos-26.
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build NOOPiOS for device (unsigned, Release)
+        # Release, not Debug: a Debug build's get-task-allow makes a re-signed sideload fail
+        # "integrity could not be verified" on modern iOS (upstream #53).
+        run: >-
+          xcodebuild -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
+          -derivedDataPath build/dd
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          build
+      - name: Package sideload .ipa (strip watch, keep the widget extension)
+        run: |
+          APP=$(find build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -1)
+          test -n "$APP" || { echo ".app (iphoneos) not found"; exit 1; }
+          rm -rf "$APP/Watch"
+          test -d "$APP/PlugIns/NOOPWidgets.appex" || { echo "NOOPWidgets.appex missing from iOS build"; exit 1; }
+          # Keeps the App Group in a replaceable ad-hoc signature so the sideloader provisions it.
+          Tools/prepare-ios-sideload-app.sh "$APP"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qr NOOP-fork-ios.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOOP-ios-ipa
+          path: NOOP-fork-ios.ipa
+          retention-days: 30
