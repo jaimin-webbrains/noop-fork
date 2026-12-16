@@ -22,6 +22,16 @@ struct RootTabView: View {
     /// attached and would otherwise keep posting AI notifications for a feature the wearer switched off.
     @AppStorage("noop.coachEnabled") private var coachEnabled = true
     @AppStorage("noop.bottomBarAutoHide") private var bottomBarAutoHide = false
+    /// Simple mode: the shorter More list (see `SimpleModePrefs`).
+    @AppStorage(SimpleModePrefs.enabledKey) private var simpleModeEnabled = SimpleModePrefs.defaultEnabled
+    /// The one-time first-run guide has been closed.
+    @AppStorage(SimpleModePrefs.guideSeenKey) private var simpleGuideSeen = false
+
+    /// Presents the first-run guide once the mandatory launch gates are done, and never over them.
+    private var showSimpleGuide: Binding<Bool> {
+        Binding(get: { homeScreenQuickActionsEnabled && !simpleGuideSeen },
+                set: { presented in if !presented { simpleGuideSeen = true } })
+    }
 
     /// The live gym session, owned at the app root — see `LiftSessionController`.
     @EnvironmentObject private var liftSession: LiftSessionController
@@ -287,6 +297,10 @@ struct RootTabView: View {
         .sheet(isPresented: $liftSession.isPresented) {
             LiftSessionView { }
         }
+        // Simple mode's one-time guide. Swiping it away counts as seen, the same as "Got it".
+        .sheet(isPresented: showSimpleGuide) {
+            SimpleModeGuideView(onClose: { simpleGuideSeen = true })
+        }
     }
 
     /// Mandatory launch gates defer an external action. Once the shell is available, an explicit Home
@@ -463,6 +477,89 @@ struct RootTabView: View {
             ScreenScaffold(title: "More", subtitle: "Everything else, one tap away",
                            onRefresh: { await repo.refresh() },
                            topBackground: liquidScaffoldSky()) {
+                showAllFeaturesCard
+                if simpleModeEnabled {
+                    simpleMoreList
+                } else {
+                    fullMoreList
+                }
+            }
+            // The rows push MoreDestination VALUES so a re-tap of the More tab can pop them off the
+            // bound path (#135/#198). Each destination keeps the per-screen wrapper the rows used to
+            // apply inline (surfaceBase background, inline title bar, hidden bar background):
+            // #1027 — a pushed sky-scaffold screen (Live, Workouts, Health, …) draws a full-bleed liquid
+            // sky; an opaque surfaceBase nav-bar band sat over it and clipped the top on scroll. A hidden
+            // bar background keeps the sky edge-to-edge. On the flat (no-sky) screens this is visually
+            // identical at rest — the destination's own surfaceBase background shows through the bar.
+            .navigationDestination(for: MoreDestination.self) { route in
+                route.destination
+                    .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+            }
+        }
+        // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
+        .environment(\.scrollToTopSignal, scrollSignal)
+        .tabItem { Label("More", systemImage: "ellipsis") }
+    }
+
+    /// The Simple mode switch, at the top of More in both modes so the way back is always in one place.
+    private var showAllFeaturesCard: some View {
+        NoopCard {
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(isOn: Binding(get: { !simpleModeEnabled }, set: { simpleModeEnabled = !$0 })) {
+                    Text("Show all features")
+                        .font(StrandFont.body)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                Text(simpleModeEnabled
+                     ? LocalizedStringKey("Simple mode shows the screens most people need. Turn this on to see insights, experiments and diagnostics.")
+                     : LocalizedStringKey("Every screen is shown. Turn this off for the shorter Simple mode list."))
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Simple mode's More list: the screens a new wearer needs, always expanded. Everything else is behind
+    /// "Show all features".
+    @ViewBuilder
+    private var simpleMoreList: some View {
+        simpleMoreGroup("Your body") {
+            MoreRow("Live", "waveform.path.ecg", .live)
+            MoreRow("Workouts", "figure.run", .workouts)
+            MoreRow("Health", "heart.text.square.fill", .health)
+            MoreRow("Stress", "bolt.heart.fill", .stress)
+            MoreRow("Breathe", "wind", .breathe)
+            MoreRow("Alarms", "alarm.fill", .alarms)
+        }
+        simpleMoreGroup("Setup") {
+            MoreRow("Data Sources", "externaldrive.fill", .dataSources)
+            MoreRow("Backup & Sync", "externaldrive.fill.badge.icloud", .backupSync)
+            MoreRow("NOOP Limitations", "list.bullet.rectangle", .noopLimitations)
+            MoreRow("Settings", "gearshape.fill", .settings)
+        }
+    }
+
+    /// A titled group that does not collapse, for the short Simple mode list.
+    @ViewBuilder
+    private func simpleMoreGroup<Rows: View>(_ title: LocalizedStringKey,
+                                             @ViewBuilder rows: @escaping () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).strandOverline()
+            NoopCard(padding: 0) {
+                VStack(spacing: 0) { rows() }
+                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+            }
+        }
+    }
+
+    /// Every More screen, in the original four collapsible groups.
+    @ViewBuilder
+    private var fullMoreList: some View {
                 moreSection("Insights") {
                     MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
@@ -517,24 +614,6 @@ struct RootTabView: View {
                     MoreRow("Power saving", "battery.25", .powerSaving)
                     MoreRow("Settings", "gearshape.fill", .settings)
                 }
-            }
-            // The rows push MoreDestination VALUES so a re-tap of the More tab can pop them off the
-            // bound path (#135/#198). Each destination keeps the per-screen wrapper the rows used to
-            // apply inline (surfaceBase background, inline title bar, hidden bar background):
-            // #1027 — a pushed sky-scaffold screen (Live, Workouts, Health, …) draws a full-bleed liquid
-            // sky; an opaque surfaceBase nav-bar band sat over it and clipped the top on scroll. A hidden
-            // bar background keeps the sky edge-to-edge. On the flat (no-sky) screens this is visually
-            // identical at rest — the destination's own surfaceBase background shows through the bar.
-            .navigationDestination(for: MoreDestination.self) { route in
-                route.destination
-                    .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(.hidden, for: .navigationBar)
-            }
-        }
-        // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
-        .environment(\.scrollToTopSignal, scrollSignal)
-        .tabItem { Label("More", systemImage: "ellipsis") }
     }
 
     /// One titled, COLLAPSIBLE group in the More index (S2): the app's overline (UPPERCASE) becomes a

@@ -684,10 +684,26 @@ final class IntelligenceEngine: ObservableObject {
         await runHistoryRepairIfNeeded(historyDays: historyDays)
     }
 
+    /// The scoring recipe the WHOLE history was last re-scored under: the Effort method and the HRV window.
+    /// The everyday pass re-scores only the recent window, so without this a change of either (the
+    /// WHOOP-matched Effort default included) would leave every older day on the previous scale and put a
+    /// step into every long-range trend. Recorded only after the full pass succeeds, like the flags above.
+    static let historyRecipeKey = "noop.history.scoredRecipe"
+
+    /// The recipe today's settings score with, in the form `historyRecipeKey` stores.
+    static var currentHistoryRecipe: String {
+        let window = HrvWindow(rawValue: UserDefaults.standard.string(forKey: UnitPrefs.hrvWindowKey) ?? "") ?? .whole
+        return "effort=\(PuffinExperiment.effortMethod)|hrv=\(window.rawValue)"
+    }
+
     private func runHistoryRepairIfNeeded(historyDays: Int) async {
+        // Captured before the pass: analyzeRecent reads both settings once at its start, so this is the
+        // recipe the pass scores with even if a setting moves while it runs.
+        let recipe = Self.currentHistoryRecipe
+        let recipeStale = UserDefaults.standard.string(forKey: Self.historyRecipeKey) != recipe
         guard Self.historyRepairIsPending(
                   effortDone: UserDefaults.standard.bool(forKey: Self.effortRescoreFlagKey),
-                  sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey)),
+                  sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey)) || recipeStale,
               !sleepWearRescoreRunning, !computing, !Task.isCancelled,
               !RescoreBackgroundScheduler.isBackgrounded else { return }
         // Launch and scene activation can overlap while the store handle is being awaited.
@@ -697,6 +713,7 @@ final class IntelligenceEngine: ObservableObject {
                             preserveUnscoredHistory: true) {
             UserDefaults.standard.set(true, forKey: Self.effortRescoreFlagKey)
             UserDefaults.standard.set(true, forKey: Self.sleepWearRescoreFlagKey)
+            UserDefaults.standard.set(recipe, forKey: Self.historyRecipeKey)
         }
     }
 
@@ -1027,7 +1044,10 @@ final class IntelligenceEngine: ObservableObject {
         let hrvTraceActive = TestCentre.active(.hrv)
         // HRV window (#141): read ONCE. When the user picked WHOOP-style, the nightly HRV is RMSSD over deep
         // sleep only; default whole-night otherwise. Captured into the detached loop, threaded to analyzeDay.
-        let deepHrvWindow = UserDefaults.standard.string(forKey: UnitPrefs.hrvWindowKey) == HrvWindow.deep.rawValue
+        let hrvWindowChoice = HrvWindow(rawValue: UserDefaults.standard.string(forKey: UnitPrefs.hrvWindowKey) ?? "") ?? .whole
+        let deepHrvWindow = hrvWindowChoice == .deep
+        // The "Typical" window: the median of the night's 5-min RMSSDs instead of their mean.
+        let medianHrvWindow = hrvWindowChoice == .median
         // Steps test mode: read the zero-cost gate ONCE here (a single Bool) and capture it into the detached
         // loop. When false (the default), no raw-counter trace is built per day. When true, each day collects
         // the 5/MG cumulative @57 series + wrap-aware deltas + dropped deltas, replayed below tagged `.steps`.
@@ -1100,7 +1120,10 @@ final class IntelligenceEngine: ObservableObject {
             String(sleepNeedHours.bitPattern),
             sleepConsistency.map { String($0.bitPattern) } ?? "nil",
             habitualMidsleepSec.map { "\($0)" } ?? "nil",
-            "\(useSleepStagerV2Global)", "\(useMotionAwareWakeGlobal)", "\(deepHrvWindow)",
+            // The HRV window slot: "true"/"false" exactly as before for Night and Deep sleep, so those
+            // settings keep their cache, and "median" for Typical, so switching to it re-scores.
+            "\(useSleepStagerV2Global)", "\(useMotionAwareWakeGlobal)",
+            medianHrvWindow ? "median" : "\(deepHrvWindow)",
             "\(spo2CandidateDisplayOn)",
             // #1545: MUST be here. The Effort recipe changes every day's strain, so a cached scan
             // produced under one method is stale the moment the user switches — serving it would show a
@@ -1553,6 +1576,7 @@ final class IntelligenceEngine: ObservableObject {
                                                      // ring buffer isn't flooded; every night keeps the summary.
                                                      hrvWindowDetail: dayStart == nowLocalMidnight,
                                                      deepHrvWindow: deepHrvWindow,
+                                                     medianHrvWindow: medianHrvWindow,
                                                      effortMethod: effortMethodGlobal)
                 dayScoreSeconds += Date().timeIntervalSince(tScore0)
                 // #195: whole-night HRV cleaning-pipeline summary for the always-on strap log, so a "reads ~2x
@@ -2280,7 +2304,7 @@ final class IntelligenceEngine: ObservableObject {
             // deep-window night has no detected deep sleep — without needing the HRV & Autonomic test mode.
             // Counts-only (a rounded ms + the window), PII-free; byte-identical to the Kotlin line.
             let hrvLog = daily.avgHrv.map { String(format: "%.1f", $0) } ?? "nil"
-            diagnosticSink?("hrv day=\(daily.day) window=\(deepHrvWindow ? "deep" : "whole") avgHrv=\(hrvLog)", nil)
+            diagnosticSink?("hrv day=\(daily.day) window=\(hrvWindowChoice.rawValue) avgHrv=\(hrvLog)", nil)
             // #195: the whole-night HRV cleaning summary built in loop 1 (rmssd vs sdnn / cleaning counts).
             // #1008: on an over-count night this carries a second `hrv rrsample …` line, \n-joined at the
             // build site; split it back into one diagnosticSink call per line so each is its own log line.

@@ -62,6 +62,15 @@ struct SettingsView: View {
     /// [PuffinExperiment.banisterEffortKey].
     @AppStorage(PuffinExperiment.banisterEffortKey) private var banisterEffortEnabled = false
 
+    /// Score Effort on the curve fitted to WHOOP's own Activity Strain (#2438). Default OFF on upstream;
+    /// see [PuffinExperiment.whoopFitEffortKey].
+    @AppStorage(PuffinExperiment.whoopFitEffortKey) private var whoopFitEffortEnabled = PuffinExperiment.whoopFitEffortDefault
+
+    /// Simple mode (iOS): see `SimpleModePrefs`. Written here and by the More tab's switch.
+    @AppStorage(SimpleModePrefs.enabledKey) private var simpleModeEnabled = SimpleModePrefs.defaultEnabled
+    /// Reopens the first-run guide from Settings.
+    @State private var showSimpleGuide = false
+
     /// Opt-in "Continuous HRV capture" (off by default) — holds the dense realtime stream armed 24/7 so
     /// the strap banks beat-to-beat R-R for better overnight HRV/recovery/sleep, at a battery cost.
     /// See [PuffinExperiment.keepRealtimeForDataKey].
@@ -262,6 +271,9 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
                 // Everyday sections stay expanded (S3): the ones a first-run user actually needs.
                 profileCard.staggeredAppear(index: 0)
+                #if os(iOS)
+                simpleModeCard.staggeredAppear(index: 0)
+                #endif
                 unitsCard.staggeredAppear(index: 1)
                 appearanceCard.staggeredAppear(index: 2)
                 strapCard.staggeredAppear(index: 3)
@@ -1018,6 +1030,30 @@ struct SettingsView: View {
                     Task { await model.intelligence.analyzeRecent(); await model.repo.refresh() }
                 }
                 Text("Scores Effort on an exponential intensity curve (Banister TRIMP) instead of the default heart-rate zones (Edwards). The default earns nothing below half of your heart-rate reserve, so an hour of lifting — where hard sets average out against the rests — can score close to zero. The exponential curve has no floor and weights short, hard efforts far more heavily. Re-scores your history, and both scales reach the same maximum. Off by default.")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // #2438: the curve fitted to WHOOP's own Activity Strain. Beside the Banister row because it
+                // is the same kind of choice (how Effort is computed), and it overrides that row when on.
+                Divider().overlay(StrandPalette.hairline)
+
+                Toggle(isOn: $whoopFitEffortEnabled) {
+                    Text("Effort: match WHOOP's strain scale")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                .onChangeCompat(of: whoopFitEffortEnabled) { _ in
+                    // The recent window now, as the Banister toggle above does, then the rest of the
+                    // history (`historyRecipeKey`), so long-range trends do not step at three weeks back.
+                    Task {
+                        await model.intelligence.analyzeRecent(); await model.repo.refresh()
+                        await model.intelligence.runEffortRescoreIfNeeded(); await model.repo.refresh()
+                    }
+                }
+                Text("Scores Effort on a curve fitted to WHOOP's own strain from 14 people's WHOOP exports, so hard days reach the numbers you knew from WHOOP and light days stop scoring too high. Heart rate only: WHOOP also adds load for strength, yoga and pilates that heart rate cannot show. Re-scores your recent days right away and the rest of your history in the background. When on, it replaces the exponential scale above.")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1836,6 +1872,7 @@ struct SettingsView: View {
                         // doesn't truncate once it sizes to the row.
                         Text("Night").tag(HrvWindow.whole.rawValue)
                         Text("Deep sleep").tag(HrvWindow.deep.rawValue)
+                        Text("Typical").tag(HrvWindow.median.rawValue)
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
@@ -1844,11 +1881,15 @@ struct SettingsView: View {
                     .onChangeCompat(of: hrvWindowRaw) { _ in
                         // #201/#195: analyzeRecent re-scores the recent ~21 nights' avgHrv under the new
                         // window AND re-folds the HRV baseline in the same pass, so DON'T re-anchor the
-                        // baseline epoch (that reset read as "the setting is broken").
-                        Task { await model.intelligence.analyzeRecent(); await model.repo.refresh() }
+                        // baseline epoch (that reset read as "the setting is broken"). Then the rest of the
+                        // history under the new window (`historyRecipeKey`).
+                        Task {
+                            await model.intelligence.analyzeRecent(); await model.repo.refresh()
+                            await model.intelligence.runEffortRescoreIfNeeded(); await model.repo.refresh()
+                        }
                     }
                 }
-                Text("Whole night is NOOP's default measure; Deep sleep pools HRV over slow-wave sleep only, reading lower and matching WHOOP. Switching re-scores your recent nights over the new window and takes effect right away once you have a few nights of data.")
+                Text("Whole night is NOOP's default measure; Deep sleep pools HRV over slow-wave sleep only, reading lower and matching WHOOP. Typical takes the middle five-minute reading of the night, so a few noisy stretches cannot pull it up. Switching re-scores your recent nights over the new window and takes effect right away once you have a few nights of data.")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2656,9 +2697,42 @@ struct SettingsView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - iOS reality & diagnostics (iOS-only)
+    // MARK: - Simple mode (iOS-only)
 
     #if os(iOS)
+    /// Simple mode on/off and a way to reopen the first-run guide. The same preference the More tab's
+    /// "Show all features" switch writes, so the two cannot disagree.
+    private var simpleModeCard: some View {
+        SettingsSection(
+            icon: "sparkles.rectangle.stack",
+            title: "Simple mode",
+            blurb: "Plain-language score summaries on Today and a shorter More list. Every feature is still there: turn this off to show all of them."
+        ) {
+            VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+                Toggle(isOn: $simpleModeEnabled) {
+                    Text("Simple mode")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                Button {
+                    showSimpleGuide = true
+                } label: {
+                    Text("Show the welcome guide again")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .sheet(isPresented: $showSimpleGuide) {
+            SimpleModeGuideView(onClose: { showSimpleGuide = false })
+        }
+    }
+
+    // MARK: - iOS reality & diagnostics (iOS-only)
+
     /// A tappable row (mirroring "How your scores work") that opens the environment-diagnostics sheet.
     private var iosDiagnosticsRow: some View {
         Button {

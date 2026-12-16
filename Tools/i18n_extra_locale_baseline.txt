@@ -14,9 +14,12 @@ NOOPWatch/Localizable.xcstrings:zh-Hant 0
 NOOPWatchComplications/Localizable.xcstrings:it 0
 NOOPWatchComplications/Localizable.xcstrings:zh-Hans 0
 NOOPWatchComplications/Localizable.xcstrings:zh-Hant 0
-Strand/Resources/Localizable.xcstrings:it 0
-Strand/Resources/Localizable.xcstrings:ru 1
-Strand/Resources/Localizable.xcstrings:zh-Hans 0
-Strand/Resources/Localizable.xcstrings:zh-Hant 79
+# Fork (iPhone-only): +38 for the Simple mode, WHOOP-matched Effort and Typical HRV strings, which are
+# translated in the focus locales (de/es/fr/pt-PT) and show English in these until someone translates them.
+Strand/Resources/Localizable.xcstrings:it 38
+Strand/Resources/Localizable.xcstrings:pl 38
+Strand/Resources/Localizable.xcstrings:ru 39
+Strand/Resources/Localizable.xcstrings:zh-Hans 38
+Strand/Resources/Localizable.xcstrings:zh-Hant 117
 values-ru/strings.xml 121
 values-zh/strings.xml 0

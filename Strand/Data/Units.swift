@@ -74,9 +74,20 @@ enum HrvWindow: String, CaseIterable, Identifiable {
     /// So this stays opt-in and `whole` stays the default. #1008 tracks moving it, gated on that bias
     /// coming down; re-run the benchmark before changing the default rather than assuming it has.
     case deep
+    /// The MEDIAN RMSSD of the night's 5-min windows instead of their mean. Same windows and cleaning as
+    /// `whole`; a handful of artefact-inflated windows move a mean and barely move a median, which is the
+    /// over-read against WHOOP that docs/RR-OPTIMIZATION.md attributes to artefacts rather than to the
+    /// window choice. Opt-in, not validated against WHOOP on paired nights yet.
+    case median
     var id: String { rawValue }
     /// Segmented-control label.
-    var label: String { self == .deep ? "Deep sleep" : "Whole night" }
+    var label: String {
+        switch self {
+        case .whole: return "Whole night"
+        case .deep: return "Deep sleep"
+        case .median: return "Typical"
+        }
+    }
 }
 
 /// UserDefaults keys and backwards-compatible preference resolution.

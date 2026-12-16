@@ -104,8 +104,25 @@ enum PuffinExperiment {
 
     static var banisterEffortEnabled: Bool { UserDefaults.standard.bool(forKey: banisterEffortKey) }
 
+    /// "WHOOP-matched Effort" (#2438): score Effort on the curve fitted to WHOOP's own Activity Strain
+    /// (`StrainScorer.Method.whoopFit`). Across the issue's contributors it moved hard workouts from about
+    /// 3.6 points under WHOOP to within a few tenths, where Edwards also over-scores light activity.
+    ///
+    /// Default ON in this fork, whose point is numbers comparable with the WHOOP app; upstream has not
+    /// merged #2438, so this is a fork decision, not the project's. It re-scores the recent window the
+    /// same way the Banister toggle does, and when ON it takes precedence over that toggle.
+    static let whoopFitEffortKey = "noopWhoopFitEffort"
+    static let whoopFitEffortDefault = true
+
+    static var whoopFitEffortEnabled: Bool {
+        UserDefaults.standard.object(forKey: whoopFitEffortKey) as? Bool ?? whoopFitEffortDefault
+    }
+
     /// The TRIMP recipe every Effort computation on this device should use.
-    static var effortMethod: StrainScorer.Method { banisterEffortEnabled ? .banister : .edwards }
+    static var effortMethod: StrainScorer.Method {
+        if whoopFitEffortEnabled { return .whoopFit }
+        return banisterEffortEnabled ? .banister : .edwards
+    }
 
     /// Opt-in "Continuous HRV capture": hold the dense realtime HR stream armed even with no Live screen
     /// open, so the strap banks beat-to-beat R-R intervals 24/7 for far better overnight HRV/recovery/

@@ -183,6 +183,8 @@ struct LiquidTodayView: View {
     /// Content sits above the surface so it stays readable. Mirrors Kotlin `NoopPrefs.cardOpacityPercent`.
     @AppStorage(CardAppearancePrefs.opacityKey) private var cardOpacityPercent = CardAppearancePrefs.defaultPercent
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
+    /// Simple mode's plain-language summary under the hero (see `SimpleModePrefs`).
+    @AppStorage(SimpleModePrefs.enabledKey) private var simpleModeEnabled = SimpleModePrefs.defaultEnabled
     /// "Sky behind cards" (default ON): extend the day-cycle sky behind the WHOLE scroll so the
     /// Card-transparency slider reveals it under every card. User-toggleable. Mirrors Kotlin `NoopPrefs.skyBehindCards`.
     @AppStorage(SkyBehindCardsPrefs.enabledKey) private var skyBehindCards = true
@@ -369,6 +371,16 @@ struct LiquidTodayView: View {
                         case .hero:
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
+                            #if os(iOS)
+                            // Simple mode: one plain sentence per score, directly under the scores it reads.
+                            if simpleModeEnabled {
+                                SimpleScoreSummaryCard(charge: chargeDisplay.pct,
+                                                       effort: effortStrain(displayDay),
+                                                       rest: restScore,
+                                                       surfaceOpacity: cardOpacity,
+                                                       onLearnMore: { guideSection = .charge })
+                            }
+                            #endif
                         case .liveSession: if liveSessionsBeta { liveSessionStartRow }
                         case .synthesis: synthesisSection
                         case .keyMetrics: keyMetricsSection
